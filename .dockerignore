@@ -1,0 +1,7 @@
+.git
+**/*_test.go
+**/coverage.*
+**/*.out
+bin/
+*.md
+!README.md
