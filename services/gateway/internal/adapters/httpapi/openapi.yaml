@@ -76,13 +76,14 @@ paths:
         "404":
           description: Movie not found
     delete:
-      summary: Delete movie by id
+      summary: Soft-delete movie by id
+      description: Marks the movie as deleted without removing the document. Soft-deleted movies are omitted from list/get.
       operationId: deleteMovie
       parameters:
         - $ref: "#/components/parameters/MovieID"
       responses:
         "204":
-          description: Movie deleted
+          description: Movie soft-deleted
         "404":
           description: Movie not found
 components:

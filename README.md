@@ -47,11 +47,13 @@ curl -s -X POST http://localhost:8080/movies \
   -d '{"title":"Inception","year":"2010"}'
 ```
 
-Remover filme:
+Remover filme (soft delete):
 
 ```bash
 curl -i -X DELETE http://localhost:8080/movies/8
 ```
+
+O `DELETE` marca o filme como removido (`deleted_at`) sem apagar o documento. Filmes soft-deleted deixam de aparecer em `GET /movies` e `GET /movies/{id}`.
 
 ## Estrutura da solução
 
