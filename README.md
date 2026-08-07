@@ -27,10 +27,10 @@ Swagger UI: [http://localhost:8080/swagger/](http://localhost:8080/swagger/)
 
 ## Exemplos com curl
 
-Listar filmes:
+Listar filmes (paginado):
 
 ```bash
-curl -s http://localhost:8080/movies | head -c 400
+curl -s 'http://localhost:8080/movies?page=1&page_size=10'
 ```
 
 Buscar por id:

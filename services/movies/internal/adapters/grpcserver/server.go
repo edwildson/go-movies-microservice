@@ -22,17 +22,22 @@ func NewServer(service *application.MovieService) *Server {
 	return &Server{service: service}
 }
 
-func (s *Server) ListMovies(ctx context.Context, _ *moviesv1.ListMoviesRequest) (*moviesv1.ListMoviesResponse, error) {
-	movies, err := s.service.ListMovies(ctx)
+func (s *Server) ListMovies(ctx context.Context, req *moviesv1.ListMoviesRequest) (*moviesv1.ListMoviesResponse, error) {
+	page, err := s.service.ListMovies(ctx, req.GetPage(), req.GetPageSize())
 	if err != nil {
 		return nil, mapError(err)
 	}
 
-	out := make([]*moviesv1.Movie, 0, len(movies))
-	for _, movie := range movies {
+	out := make([]*moviesv1.Movie, 0, len(page.Movies))
+	for _, movie := range page.Movies {
 		out = append(out, toProto(movie))
 	}
-	return &moviesv1.ListMoviesResponse{Movies: out}, nil
+	return &moviesv1.ListMoviesResponse{
+		Movies:   out,
+		Page:     page.Page,
+		PageSize: page.PageSize,
+		Total:    page.Total,
+	}, nil
 }
 
 func (s *Server) GetMovie(ctx context.Context, req *moviesv1.GetMovieRequest) (*moviesv1.GetMovieResponse, error) {

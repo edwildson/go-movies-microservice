@@ -32,7 +32,12 @@ func (h *Handler) Routes() http.Handler {
 }
 
 func (h *Handler) listMovies(w http.ResponseWriter, r *http.Request) {
-	movies, err := h.service.ListMovies(r.Context())
+	page, pageSize, err := parsePagination(r)
+	if err != nil {
+		writeError(w, domain.ErrInvalidInput)
+		return
+	}
+	movies, err := h.service.ListMovies(r.Context(), page, pageSize)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -88,6 +93,29 @@ func (h *Handler) deleteMovie(w http.ResponseWriter, r *http.Request) {
 
 func parseID(r *http.Request) (int64, error) {
 	return strconv.ParseInt(r.PathValue("id"), 10, 64)
+}
+
+func parsePagination(r *http.Request) (int32, int32, error) {
+	page, err := parseOptionalInt32(r.URL.Query().Get("page"))
+	if err != nil {
+		return 0, 0, err
+	}
+	pageSize, err := parseOptionalInt32(r.URL.Query().Get("page_size"))
+	if err != nil {
+		return 0, 0, err
+	}
+	return page, pageSize, nil
+}
+
+func parseOptionalInt32(raw string) (int32, error) {
+	if raw == "" {
+		return 0, nil
+	}
+	value, err := strconv.ParseInt(raw, 10, 32)
+	if err != nil || value < 0 {
+		return 0, domain.ErrInvalidInput
+	}
+	return int32(value), nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, payload any) {

@@ -45,11 +45,14 @@ func TestServerCreateAndList(t *testing.T) {
 		t.Fatal("expected created movie id")
 	}
 
-	list, err := server.ListMovies(context.Background(), &moviesv1.ListMoviesRequest{})
+	list, err := server.ListMovies(context.Background(), &moviesv1.ListMoviesRequest{
+		Page:     1,
+		PageSize: 10,
+	})
 	if err != nil {
 		t.Fatalf("ListMovies() error = %v", err)
 	}
-	if len(list.GetMovies()) != 2 {
-		t.Fatalf("ListMovies() len = %d, want 2", len(list.GetMovies()))
+	if len(list.GetMovies()) != 2 || list.GetTotal() != 2 {
+		t.Fatalf("ListMovies() movies=%d total=%d", len(list.GetMovies()), list.GetTotal())
 	}
 }

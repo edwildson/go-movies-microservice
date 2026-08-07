@@ -35,23 +35,40 @@ func (r *Repository) EnsureIndexes(ctx context.Context) error {
 	return err
 }
 
-func (r *Repository) List(ctx context.Context) ([]domain.Movie, error) {
-	cursor, err := r.collection.Find(ctx, bson.D{}, options.Find().SetSort(bson.D{{Key: "_id", Value: 1}}))
+func (r *Repository) List(ctx context.Context, page, pageSize int32) (domain.MoviePage, error) {
+	total, err := r.collection.CountDocuments(ctx, bson.D{})
 	if err != nil {
-		return nil, fmt.Errorf("list movies: %w", err)
+		return domain.MoviePage{}, fmt.Errorf("count movies: %w", err)
+	}
+
+	skip := int64((page - 1) * pageSize)
+	opts := options.Find().
+		SetSort(bson.D{{Key: "_id", Value: 1}}).
+		SetSkip(skip).
+		SetLimit(int64(pageSize))
+
+	cursor, err := r.collection.Find(ctx, bson.D{}, opts)
+	if err != nil {
+		return domain.MoviePage{}, fmt.Errorf("list movies: %w", err)
 	}
 	defer cursor.Close(ctx)
 
 	var docs []movieDocument
 	if err := cursor.All(ctx, &docs); err != nil {
-		return nil, fmt.Errorf("decode movies: %w", err)
+		return domain.MoviePage{}, fmt.Errorf("decode movies: %w", err)
 	}
 
 	movies := make([]domain.Movie, 0, len(docs))
 	for _, doc := range docs {
 		movies = append(movies, toDomain(doc))
 	}
-	return movies, nil
+
+	return domain.MoviePage{
+		Movies:   movies,
+		Page:     page,
+		PageSize: pageSize,
+		Total:    total,
+	}, nil
 }
 
 func (r *Repository) GetByID(ctx context.Context, id int64) (domain.Movie, error) {

@@ -17,8 +17,11 @@ func NewMovieService(client ports.MovieClient) *MovieService {
 	return &MovieService{client: client}
 }
 
-func (s *MovieService) ListMovies(ctx context.Context) ([]domain.Movie, error) {
-	return s.client.ListMovies(ctx)
+func (s *MovieService) ListMovies(ctx context.Context, page, pageSize int32) (domain.MoviePage, error) {
+	if page < 0 || pageSize < 0 {
+		return domain.MoviePage{}, domain.ErrInvalidInput
+	}
+	return s.client.ListMovies(ctx, page, pageSize)
 }
 
 func (s *MovieService) GetMovie(ctx context.Context, id int64) (domain.Movie, error) {

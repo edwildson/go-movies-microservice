@@ -9,16 +9,39 @@ paths:
   /movies:
     get:
       summary: List movies
+      description: Returns a paginated movie list ordered by id. Defaults to page=1 and page_size=10.
       operationId: listMovies
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 1-based page number
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            default: 1
+          example: 1
+        - name: page_size
+          in: query
+          required: false
+          description: Items per page (max 100)
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 100
+            default: 10
+          example: 10
       responses:
         "200":
-          description: Movie list
+          description: Paginated movie list
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Movie"
+                $ref: "#/components/schemas/MoviePage"
+        "400":
+          description: Invalid pagination
     post:
       summary: Create movie
       operationId: createMovie
@@ -86,6 +109,26 @@ components:
         year:
           type: string
           example: "1894"
+    MoviePage:
+      type: object
+      required: [movies, page, page_size, total]
+      properties:
+        movies:
+          type: array
+          items:
+            $ref: "#/components/schemas/Movie"
+        page:
+          type: integer
+          format: int32
+          example: 1
+        page_size:
+          type: integer
+          format: int32
+          example: 10
+        total:
+          type: integer
+          format: int64
+          example: 28451
     CreateMovieRequest:
       type: object
       required: [title, year]

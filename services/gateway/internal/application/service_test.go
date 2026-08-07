@@ -10,14 +10,14 @@ import (
 )
 
 type mockClient struct {
-	listFn   func(ctx context.Context) ([]domain.Movie, error)
+	listFn   func(ctx context.Context, page, pageSize int32) (domain.MoviePage, error)
 	getFn    func(ctx context.Context, id int64) (domain.Movie, error)
 	createFn func(ctx context.Context, title, year string) (domain.Movie, error)
 	deleteFn func(ctx context.Context, id int64) error
 }
 
-func (m *mockClient) ListMovies(ctx context.Context) ([]domain.Movie, error) {
-	return m.listFn(ctx)
+func (m *mockClient) ListMovies(ctx context.Context, page, pageSize int32) (domain.MoviePage, error) {
+	return m.listFn(ctx, page, pageSize)
 }
 func (m *mockClient) GetMovie(ctx context.Context, id int64) (domain.Movie, error) {
 	return m.getFn(ctx, id)
