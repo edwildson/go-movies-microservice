@@ -17,8 +17,13 @@ type stubClient struct {
 	movie domain.Movie
 }
 
-func (s stubClient) ListMovies(context.Context) ([]domain.Movie, error) {
-	return []domain.Movie{s.movie}, nil
+func (s stubClient) ListMovies(_ context.Context, page, pageSize int32) (domain.MoviePage, error) {
+	return domain.MoviePage{
+		Movies:   []domain.Movie{s.movie},
+		Page:     page,
+		PageSize: pageSize,
+		Total:    1,
+	}, nil
 }
 func (s stubClient) GetMovie(_ context.Context, id int64) (domain.Movie, error) {
 	if id != s.movie.ID {
@@ -44,11 +49,18 @@ func TestHTTPRoutes(t *testing.T) {
 	server := handler.Routes()
 
 	t.Run("list", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/movies", nil)
+		req := httptest.NewRequest(http.MethodGet, "/movies?page=1&page_size=10", nil)
 		rec := httptest.NewRecorder()
 		server.ServeHTTP(rec, req)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("status = %d", rec.Code)
+		}
+		var page domain.MoviePage
+		if err := json.Unmarshal(rec.Body.Bytes(), &page); err != nil {
+			t.Fatal(err)
+		}
+		if len(page.Movies) != 1 || page.Total != 1 {
+			t.Fatalf("page = %#v", page)
 		}
 	})
 

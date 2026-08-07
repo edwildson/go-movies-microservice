@@ -19,10 +19,18 @@ message Movie {
   string year = 3;
 }
 
-message ListMoviesRequest {}
+message ListMoviesRequest {
+  // 1-based page number. Values < 1 are treated as 1.
+  int32 page = 1;
+  // Page size. Values < 1 use the service default.
+  int32 page_size = 2;
+}
 
 message ListMoviesResponse {
   repeated Movie movies = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  int64 total = 4;
 }
 
 message GetMovieRequest {

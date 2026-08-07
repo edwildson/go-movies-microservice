@@ -30,16 +30,24 @@ func Dial(addr string) (*grpc.ClientConn, error) {
 	return conn, nil
 }
 
-func (c *Client) ListMovies(ctx context.Context) ([]domain.Movie, error) {
-	resp, err := c.api.ListMovies(ctx, &moviesv1.ListMoviesRequest{})
+func (c *Client) ListMovies(ctx context.Context, page, pageSize int32) (domain.MoviePage, error) {
+	resp, err := c.api.ListMovies(ctx, &moviesv1.ListMoviesRequest{
+		Page:     page,
+		PageSize: pageSize,
+	})
 	if err != nil {
-		return nil, mapError(err)
+		return domain.MoviePage{}, mapError(err)
 	}
 	out := make([]domain.Movie, 0, len(resp.GetMovies()))
 	for _, movie := range resp.GetMovies() {
 		out = append(out, toDomain(movie))
 	}
-	return out, nil
+	return domain.MoviePage{
+		Movies:   out,
+		Page:     resp.GetPage(),
+		PageSize: resp.GetPageSize(),
+		Total:    resp.GetTotal(),
+	}, nil
 }
 
 func (c *Client) GetMovie(ctx context.Context, id int64) (domain.Movie, error) {

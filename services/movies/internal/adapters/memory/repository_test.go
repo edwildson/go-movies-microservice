@@ -18,12 +18,27 @@ func TestRepositoryCRUD(t *testing.T) {
 	})
 
 	t.Run("list", func(t *testing.T) {
-		movies, err := repo.List(ctx)
+		page, err := repo.List(ctx, 1, 10)
 		if err != nil {
 			t.Fatalf("List() error = %v", err)
 		}
-		if len(movies) != 1 || movies[0].ID != 8 {
-			t.Fatalf("List() = %#v", movies)
+		if page.Total != 1 || len(page.Movies) != 1 || page.Movies[0].ID != 8 {
+			t.Fatalf("List() = %#v", page)
+		}
+	})
+
+	t.Run("list paginated", func(t *testing.T) {
+		pagedRepo := memory.NewRepository([]domain.Movie{
+			{ID: 1, Title: "A", Year: "1900"},
+			{ID: 2, Title: "B", Year: "1901"},
+			{ID: 3, Title: "C", Year: "1902"},
+		})
+		page, err := pagedRepo.List(ctx, 2, 1)
+		if err != nil {
+			t.Fatalf("List(page=2) error = %v", err)
+		}
+		if page.Total != 3 || len(page.Movies) != 1 || page.Movies[0].ID != 2 {
+			t.Fatalf("List(page=2) = %#v", page)
 		}
 	})
 

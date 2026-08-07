@@ -29,7 +29,7 @@ func NewRepository(seed []domain.Movie) *Repository {
 	return repo
 }
 
-func (r *Repository) List(context.Context) ([]domain.Movie, error) {
+func (r *Repository) List(_ context.Context, page, pageSize int32) (domain.MoviePage, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -38,7 +38,23 @@ func (r *Repository) List(context.Context) ([]domain.Movie, error) {
 		out = append(out, movie)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out, nil
+
+	total := int64(len(out))
+	start := int((page - 1) * pageSize)
+	if start > len(out) {
+		start = len(out)
+	}
+	end := start + int(pageSize)
+	if end > len(out) {
+		end = len(out)
+	}
+
+	return domain.MoviePage{
+		Movies:   out[start:end],
+		Page:     page,
+		PageSize: pageSize,
+		Total:    total,
+	}, nil
 }
 
 func (r *Repository) GetByID(_ context.Context, id int64) (domain.Movie, error) {

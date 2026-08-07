@@ -16,8 +16,9 @@ func NewMovieService(repo ports.MovieRepository) *MovieService {
 	return &MovieService{repo: repo}
 }
 
-func (s *MovieService) ListMovies(ctx context.Context) ([]domain.Movie, error) {
-	return s.repo.List(ctx)
+func (s *MovieService) ListMovies(ctx context.Context, page, pageSize int32) (domain.MoviePage, error) {
+	page, pageSize = domain.NormalizePagination(page, pageSize)
+	return s.repo.List(ctx, page, pageSize)
 }
 
 func (s *MovieService) GetMovie(ctx context.Context, id int64) (domain.Movie, error) {

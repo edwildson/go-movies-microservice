@@ -10,14 +10,14 @@ import (
 )
 
 type mockRepository struct {
-	listFn    func(ctx context.Context) ([]domain.Movie, error)
+	listFn    func(ctx context.Context, page, pageSize int32) (domain.MoviePage, error)
 	getByIDFn func(ctx context.Context, id int64) (domain.Movie, error)
 	createFn  func(ctx context.Context, movie domain.Movie) (domain.Movie, error)
 	deleteFn  func(ctx context.Context, id int64) error
 }
 
-func (m *mockRepository) List(ctx context.Context) ([]domain.Movie, error) {
-	return m.listFn(ctx)
+func (m *mockRepository) List(ctx context.Context, page, pageSize int32) (domain.MoviePage, error) {
+	return m.listFn(ctx, page, pageSize)
 }
 
 func (m *mockRepository) GetByID(ctx context.Context, id int64) (domain.Movie, error) {
@@ -35,19 +35,30 @@ func (m *mockRepository) Delete(ctx context.Context, id int64) error {
 func TestListMovies(t *testing.T) {
 	t.Parallel()
 
-	want := []domain.Movie{{ID: 1, Title: "Matrix", Year: "1999"}}
+	wantMovies := []domain.Movie{{ID: 1, Title: "Matrix", Year: "1999"}}
 	svc := application.NewMovieService(&mockRepository{
-		listFn: func(context.Context) ([]domain.Movie, error) {
-			return want, nil
+		listFn: func(_ context.Context, page, pageSize int32) (domain.MoviePage, error) {
+			if page != 1 || pageSize != 10 {
+				t.Fatalf("page=%d pageSize=%d", page, pageSize)
+			}
+			return domain.MoviePage{
+				Movies:   wantMovies,
+				Page:     page,
+				PageSize: pageSize,
+				Total:    1,
+			}, nil
 		},
 	})
 
-	got, err := svc.ListMovies(context.Background())
+	got, err := svc.ListMovies(context.Background(), 0, 0)
 	if err != nil {
 		t.Fatalf("ListMovies() error = %v", err)
 	}
-	if len(got) != 1 || got[0] != want[0] {
-		t.Fatalf("ListMovies() = %#v, want %#v", got, want)
+	if got.Total != 1 || len(got.Movies) != 1 || got.Movies[0] != wantMovies[0] {
+		t.Fatalf("ListMovies() = %#v", got)
+	}
+	if got.Page != 1 || got.PageSize != 10 {
+		t.Fatalf("pagination = page=%d size=%d", got.Page, got.PageSize)
 	}
 }
 
