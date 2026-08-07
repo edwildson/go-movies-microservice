@@ -98,3 +98,13 @@ go test ./services/gateway/...
 
 - Com mocks: use cases em `application`
 - Sem mocks: domain e repositório in-memory
+
+## Kubernetes (opcional)
+
+Manifestos em `deploy/kubernetes/`.
+
+```bash
+docker build -t movies-service:local -f services/movies/Dockerfile .
+docker build -t movies-gateway:local -f services/gateway/Dockerfile .
+kubectl apply -k deploy/kubernetes
+```

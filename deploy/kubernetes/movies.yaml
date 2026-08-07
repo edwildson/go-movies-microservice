@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: movies
+  namespace: movies
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: movies
+  template:
+    metadata:
+      labels:
+        app: movies
+    spec:
+      containers:
+        - name: movies
+          image: movies-service:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 50051
+          env:
+            - name: MOVIES_GRPC_ADDR
+              value: ":50051"
+            - name: MONGO_URI
+              value: mongodb://mongo:27017
+            - name: MONGO_DB
+              value: movies
+            - name: MONGO_COLLECTION
+              value: movies
+            - name: MOVIES_SEED_FILE
+              value: /data/movies.json
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: movies
+  namespace: movies
+spec:
+  selector:
+    app: movies
+  ports:
+    - name: grpc
+      port: 50051
+      targetPort: 50051
