@@ -1,0 +1,141 @@
+package mongodb
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+
+	"github.com/edwildson/go-movies-microservice/services/movies/internal/domain"
+)
+
+type movieDocument struct {
+	ID    int64  `bson:"_id"`
+	Title string `bson:"title"`
+	Year  string `bson:"year"`
+}
+
+// Repository persists movies in MongoDB.
+type Repository struct {
+	collection *mongo.Collection
+}
+
+func NewRepository(collection *mongo.Collection) *Repository {
+	return &Repository{collection: collection}
+}
+
+func (r *Repository) EnsureIndexes(ctx context.Context) error {
+	_, err := r.collection.Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys:    bson.D{{Key: "title", Value: 1}},
+		Options: options.Index().SetName("idx_title"),
+	})
+	return err
+}
+
+func (r *Repository) List(ctx context.Context) ([]domain.Movie, error) {
+	cursor, err := r.collection.Find(ctx, bson.D{}, options.Find().SetSort(bson.D{{Key: "_id", Value: 1}}))
+	if err != nil {
+		return nil, fmt.Errorf("list movies: %w", err)
+	}
+	defer cursor.Close(ctx)
+
+	var docs []movieDocument
+	if err := cursor.All(ctx, &docs); err != nil {
+		return nil, fmt.Errorf("decode movies: %w", err)
+	}
+
+	movies := make([]domain.Movie, 0, len(docs))
+	for _, doc := range docs {
+		movies = append(movies, toDomain(doc))
+	}
+	return movies, nil
+}
+
+func (r *Repository) GetByID(ctx context.Context, id int64) (domain.Movie, error) {
+	var doc movieDocument
+	err := r.collection.FindOne(ctx, bson.M{"_id": id}).Decode(&doc)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return domain.Movie{}, domain.ErrNotFound
+	}
+	if err != nil {
+		return domain.Movie{}, fmt.Errorf("get movie %d: %w", id, err)
+	}
+	return toDomain(doc), nil
+}
+
+func (r *Repository) Create(ctx context.Context, movie domain.Movie) (domain.Movie, error) {
+	if movie.ID == 0 {
+		nextID, err := r.nextID(ctx)
+		if err != nil {
+			return domain.Movie{}, err
+		}
+		movie.ID = nextID
+	}
+
+	_, err := r.collection.InsertOne(ctx, movieDocument{
+		ID:    movie.ID,
+		Title: movie.Title,
+		Year:  movie.Year,
+	})
+	if mongo.IsDuplicateKeyError(err) {
+		return domain.Movie{}, domain.ErrDuplicateID
+	}
+	if err != nil {
+		return domain.Movie{}, fmt.Errorf("create movie: %w", err)
+	}
+	return movie, nil
+}
+
+func (r *Repository) Delete(ctx context.Context, id int64) error {
+	res, err := r.collection.DeleteOne(ctx, bson.M{"_id": id})
+	if err != nil {
+		return fmt.Errorf("delete movie %d: %w", id, err)
+	}
+	if res.DeletedCount == 0 {
+		return domain.ErrNotFound
+	}
+	return nil
+}
+
+func (r *Repository) Count(ctx context.Context) (int64, error) {
+	return r.collection.CountDocuments(ctx, bson.D{})
+}
+
+func (r *Repository) InsertMany(ctx context.Context, movies []domain.Movie) error {
+	if len(movies) == 0 {
+		return nil
+	}
+	docs := make([]any, 0, len(movies))
+	for _, movie := range movies {
+		docs = append(docs, movieDocument{
+			ID:    movie.ID,
+			Title: movie.Title,
+			Year:  movie.Year,
+		})
+	}
+	_, err := r.collection.InsertMany(ctx, docs, options.InsertMany().SetOrdered(false))
+	if err != nil && !mongo.IsDuplicateKeyError(err) {
+		return fmt.Errorf("insert many movies: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) nextID(ctx context.Context) (int64, error) {
+	opts := options.FindOne().SetSort(bson.D{{Key: "_id", Value: -1}})
+	var doc movieDocument
+	err := r.collection.FindOne(ctx, bson.D{}, opts).Decode(&doc)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return 1, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("resolve next movie id: %w", err)
+	}
+	return doc.ID + 1, nil
+}
+
+func toDomain(doc movieDocument) domain.Movie {
+	return domain.Movie{ID: doc.ID, Title: doc.Title, Year: doc.Year}
+}
