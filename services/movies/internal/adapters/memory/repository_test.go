@@ -81,6 +81,15 @@ func TestRepositoryCRUD(t *testing.T) {
 		if !errors.Is(err, domain.ErrNotFound) {
 			t.Fatalf("GetByID() after delete error = %v", err)
 		}
+		page, err := repo.List(ctx, 1, 10)
+		if err != nil {
+			t.Fatalf("List() after delete error = %v", err)
+		}
+		for _, movie := range page.Movies {
+			if movie.ID == 8 {
+				t.Fatal("soft-deleted movie should not appear in list")
+			}
+		}
 	})
 
 	t.Run("delete missing", func(t *testing.T) {

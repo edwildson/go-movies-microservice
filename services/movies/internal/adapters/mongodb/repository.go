@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -13,9 +14,10 @@ import (
 )
 
 type movieDocument struct {
-	ID    int64  `bson:"_id"`
-	Title string `bson:"title"`
-	Year  string `bson:"year"`
+	ID        int64      `bson:"_id"`
+	Title     string     `bson:"title"`
+	Year      string     `bson:"year"`
+	DeletedAt *time.Time `bson:"deleted_at,omitempty"`
 }
 
 // Repository persists movies in MongoDB.
@@ -27,16 +29,28 @@ func NewRepository(collection *mongo.Collection) *Repository {
 	return &Repository{collection: collection}
 }
 
+func activeFilter() bson.M {
+	return bson.M{"deleted_at": bson.M{"$exists": false}}
+}
+
 func (r *Repository) EnsureIndexes(ctx context.Context) error {
-	_, err := r.collection.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: "title", Value: 1}},
-		Options: options.Index().SetName("idx_title"),
-	})
+	models := []mongo.IndexModel{
+		{
+			Keys:    bson.D{{Key: "title", Value: 1}},
+			Options: options.Index().SetName("idx_title"),
+		},
+		{
+			Keys:    bson.D{{Key: "deleted_at", Value: 1}},
+			Options: options.Index().SetName("idx_deleted_at"),
+		},
+	}
+	_, err := r.collection.Indexes().CreateMany(ctx, models)
 	return err
 }
 
 func (r *Repository) List(ctx context.Context, page, pageSize int32) (domain.MoviePage, error) {
-	total, err := r.collection.CountDocuments(ctx, bson.D{})
+	filter := activeFilter()
+	total, err := r.collection.CountDocuments(ctx, filter)
 	if err != nil {
 		return domain.MoviePage{}, fmt.Errorf("count movies: %w", err)
 	}
@@ -47,7 +61,7 @@ func (r *Repository) List(ctx context.Context, page, pageSize int32) (domain.Mov
 		SetSkip(skip).
 		SetLimit(int64(pageSize))
 
-	cursor, err := r.collection.Find(ctx, bson.D{}, opts)
+	cursor, err := r.collection.Find(ctx, filter, opts)
 	if err != nil {
 		return domain.MoviePage{}, fmt.Errorf("list movies: %w", err)
 	}
@@ -72,8 +86,13 @@ func (r *Repository) List(ctx context.Context, page, pageSize int32) (domain.Mov
 }
 
 func (r *Repository) GetByID(ctx context.Context, id int64) (domain.Movie, error) {
+	filter := bson.M{"_id": id}
+	for k, v := range activeFilter() {
+		filter[k] = v
+	}
+
 	var doc movieDocument
-	err := r.collection.FindOne(ctx, bson.M{"_id": id}).Decode(&doc)
+	err := r.collection.FindOne(ctx, filter).Decode(&doc)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return domain.Movie{}, domain.ErrNotFound
 	}
@@ -107,11 +126,19 @@ func (r *Repository) Create(ctx context.Context, movie domain.Movie) (domain.Mov
 }
 
 func (r *Repository) Delete(ctx context.Context, id int64) error {
-	res, err := r.collection.DeleteOne(ctx, bson.M{"_id": id})
-	if err != nil {
-		return fmt.Errorf("delete movie %d: %w", id, err)
+	now := time.Now().UTC()
+	filter := bson.M{"_id": id}
+	for k, v := range activeFilter() {
+		filter[k] = v
 	}
-	if res.DeletedCount == 0 {
+
+	res, err := r.collection.UpdateOne(ctx, filter, bson.M{
+		"$set": bson.M{"deleted_at": now},
+	})
+	if err != nil {
+		return fmt.Errorf("soft delete movie %d: %w", id, err)
+	}
+	if res.MatchedCount == 0 {
 		return domain.ErrNotFound
 	}
 	return nil
@@ -154,5 +181,10 @@ func (r *Repository) nextID(ctx context.Context) (int64, error) {
 }
 
 func toDomain(doc movieDocument) domain.Movie {
-	return domain.Movie{ID: doc.ID, Title: doc.Title, Year: doc.Year}
+	return domain.Movie{
+		ID:        doc.ID,
+		Title:     doc.Title,
+		Year:      doc.Year,
+		DeletedAt: doc.DeletedAt,
+	}
 }
