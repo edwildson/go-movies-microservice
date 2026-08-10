@@ -1,0 +1,48 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: movies-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  movies:
+    build:
+      context: .
+      dockerfile: services/movies/Dockerfile
+    container_name: movies-service
+    environment:
+      MOVIES_GRPC_ADDR: ":50051"
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: movies
+      MONGO_COLLECTION: movies
+      MOVIES_SEED_FILE: /data/movies.json
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "50051:50051"
+    restart: on-failure
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: movies-gateway
+    environment:
+      GATEWAY_HTTP_ADDR: ":8080"
+      MOVIES_GRPC_ADDR: movies:50051
+    depends_on:
+      - movies
+    ports:
+      - "8080:8080"
+    restart: on-failure
+
+volumes:
+  mongo_data:

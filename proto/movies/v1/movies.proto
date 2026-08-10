@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package movies.v1;
+
+option go_package = "github.com/edwildson/go-movies-microservice/gen/go/movies/v1;moviesv1";
+
+// MovieService exposes movie management operations between the API Gateway
+// and the Movies microservice.
+service MovieService {
+  rpc ListMovies(ListMoviesRequest) returns (ListMoviesResponse);
+  rpc GetMovie(GetMovieRequest) returns (GetMovieResponse);
+  rpc CreateMovie(CreateMovieRequest) returns (CreateMovieResponse);
+  rpc DeleteMovie(DeleteMovieRequest) returns (DeleteMovieResponse);
+}
+
+message Movie {
+  int64 id = 1;
+  string title = 2;
+  string year = 3;
+}
+
+message ListMoviesRequest {
+  // 1-based page number. Values < 1 are treated as 1.
+  int32 page = 1;
+  // Page size. Values < 1 use the service default.
+  int32 page_size = 2;
+}
+
+message ListMoviesResponse {
+  repeated Movie movies = 1;
+  int32 page = 2;
+  int32 page_size = 3;
+  int64 total = 4;
+}
+
+message GetMovieRequest {
+  int64 id = 1;
+}
+
+message GetMovieResponse {
+  Movie movie = 1;
+}
+
+message CreateMovieRequest {
+  string title = 1;
+  string year = 2;
+}
+
+message CreateMovieResponse {
+  Movie movie = 1;
+}
+
+message DeleteMovieRequest {
+  int64 id = 1;
+}
+
+message DeleteMovieResponse {}
