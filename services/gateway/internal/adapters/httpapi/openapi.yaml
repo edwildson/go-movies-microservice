@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Movies API Gateway
   version: 1.0.0
-  description: REST API for movie management. The gateway talks to the Movies microservice over gRPC.
+  description: REST API for movie management. Reads go through gRPC; POST/DELETE are asynchronous via a message broker.
 servers:
   - url: http://localhost:8080
 paths:
@@ -43,7 +43,8 @@ paths:
         "400":
           description: Invalid pagination
     post:
-      summary: Create movie
+      summary: Create movie (async)
+      description: Publishes a create command to the message broker and returns 202 Accepted.
       operationId: createMovie
       requestBody:
         required: true
@@ -52,12 +53,12 @@ paths:
             schema:
               $ref: "#/components/schemas/CreateMovieRequest"
       responses:
-        "201":
-          description: Created movie
+        "202":
+          description: Create command accepted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Movie"
+                $ref: "#/components/schemas/AcceptedCreate"
         "400":
           description: Invalid input
   /movies/{id}:
@@ -76,16 +77,20 @@ paths:
         "404":
           description: Movie not found
     delete:
-      summary: Soft-delete movie by id
-      description: Marks the movie as deleted without removing the document. Soft-deleted movies are omitted from list/get.
+      summary: Soft-delete movie by id (async)
+      description: Publishes a delete command. The consumer soft-deletes the movie (`deleted_at`).
       operationId: deleteMovie
       parameters:
         - $ref: "#/components/parameters/MovieID"
       responses:
-        "204":
-          description: Movie soft-deleted
-        "404":
-          description: Movie not found
+        "202":
+          description: Delete command accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedDelete"
+        "400":
+          description: Invalid id
 components:
   parameters:
     MovieID:
@@ -140,3 +145,27 @@ components:
         year:
           type: string
           example: "2010"
+    AcceptedCreate:
+      type: object
+      required: [title, year, status]
+      properties:
+        title:
+          type: string
+          example: Inception
+        year:
+          type: string
+          example: "2010"
+        status:
+          type: string
+          example: accepted
+    AcceptedDelete:
+      type: object
+      required: [id, status]
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 8
+        status:
+          type: string
+          example: accepted

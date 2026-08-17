@@ -8,6 +8,8 @@ var (
 	ErrInvalidID    = errors.New("movie id must be greater than zero")
 )
 
+const StatusAccepted = "accepted"
+
 // Movie is the gateway representation of a film.
 type Movie struct {
 	ID    int64  `json:"id"`
@@ -21,4 +23,17 @@ type MoviePage struct {
 	Page     int32   `json:"page"`
 	PageSize int32   `json:"page_size"`
 	Total    int64   `json:"total"`
+}
+
+// AcceptedCreate is returned when a create command is accepted asynchronously.
+type AcceptedCreate struct {
+	Title  string `json:"title"`
+	Year   string `json:"year"`
+	Status string `json:"status"`
+}
+
+// AcceptedDelete is returned when a delete command is accepted asynchronously.
+type AcceptedDelete struct {
+	ID     int64  `json:"id"`
+	Status string `json:"status"`
 }

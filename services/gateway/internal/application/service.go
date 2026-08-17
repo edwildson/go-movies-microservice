@@ -8,13 +8,14 @@ import (
 	"github.com/edwildson/go-movies-microservice/services/gateway/internal/ports"
 )
 
-// MovieService orchestrates gateway use cases against the Movies client port.
+// MovieService orchestrates gateway use cases against Movies (sync reads, async writes).
 type MovieService struct {
-	client ports.MovieClient
+	client    ports.MovieClient
+	publisher ports.MovieCommandPublisher
 }
 
-func NewMovieService(client ports.MovieClient) *MovieService {
-	return &MovieService{client: client}
+func NewMovieService(client ports.MovieClient, publisher ports.MovieCommandPublisher) *MovieService {
+	return &MovieService{client: client, publisher: publisher}
 }
 
 func (s *MovieService) ListMovies(ctx context.Context, page, pageSize int32) (domain.MoviePage, error) {
@@ -31,18 +32,31 @@ func (s *MovieService) GetMovie(ctx context.Context, id int64) (domain.Movie, er
 	return s.client.GetMovie(ctx, id)
 }
 
-func (s *MovieService) CreateMovie(ctx context.Context, title, year string) (domain.Movie, error) {
+func (s *MovieService) CreateMovie(ctx context.Context, title, year string) (domain.AcceptedCreate, error) {
 	title = strings.TrimSpace(title)
 	year = strings.TrimSpace(year)
 	if title == "" || year == "" {
-		return domain.Movie{}, domain.ErrInvalidInput
+		return domain.AcceptedCreate{}, domain.ErrInvalidInput
 	}
-	return s.client.CreateMovie(ctx, title, year)
+	if err := s.publisher.PublishCreate(ctx, title, year); err != nil {
+		return domain.AcceptedCreate{}, err
+	}
+	return domain.AcceptedCreate{
+		Title:  title,
+		Year:   year,
+		Status: domain.StatusAccepted,
+	}, nil
 }
 
-func (s *MovieService) DeleteMovie(ctx context.Context, id int64) error {
+func (s *MovieService) DeleteMovie(ctx context.Context, id int64) (domain.AcceptedDelete, error) {
 	if id <= 0 {
-		return domain.ErrInvalidID
+		return domain.AcceptedDelete{}, domain.ErrInvalidID
 	}
-	return s.client.DeleteMovie(ctx, id)
+	if err := s.publisher.PublishDelete(ctx, id); err != nil {
+		return domain.AcceptedDelete{}, err
+	}
+	return domain.AcceptedDelete{
+		ID:     id,
+		Status: domain.StatusAccepted,
+	}, nil
 }

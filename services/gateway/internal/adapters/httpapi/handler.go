@@ -70,12 +70,12 @@ func (h *Handler) createMovie(w http.ResponseWriter, r *http.Request) {
 		writeError(w, domain.ErrInvalidInput)
 		return
 	}
-	movie, err := h.service.CreateMovie(r.Context(), req.Title, req.Year)
+	accepted, err := h.service.CreateMovie(r.Context(), req.Title, req.Year)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, movie)
+	writeJSON(w, http.StatusAccepted, accepted)
 }
 
 func (h *Handler) deleteMovie(w http.ResponseWriter, r *http.Request) {
@@ -84,11 +84,12 @@ func (h *Handler) deleteMovie(w http.ResponseWriter, r *http.Request) {
 		writeError(w, domain.ErrInvalidID)
 		return
 	}
-	if err := h.service.DeleteMovie(r.Context(), id); err != nil {
+	accepted, err := h.service.DeleteMovie(r.Context(), id)
+	if err != nil {
 		writeError(w, err)
 		return
 	}
-	w.WriteHeader(http.StatusNoContent)
+	writeJSON(w, http.StatusAccepted, accepted)
 }
 
 func parseID(r *http.Request) (int64, error) {

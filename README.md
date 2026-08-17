@@ -1,6 +1,6 @@
 # go-movies-microservice
 
-API REST de filmes em Go com arquitetura hexagonal, API Gateway, serviço Movies (gRPC) e MongoDB.
+API REST de filmes em Go com arquitetura hexagonal, API Gateway, serviço Movies (gRPC + consumer), MongoDB e mensageria agnóstica (RabbitMQ ou SQS/LocalStack).
 
 ## Dependências
 
@@ -9,19 +9,31 @@ API REST de filmes em Go com arquitetura hexagonal, API Gateway, serviço Movies
 
 ## Como executar
 
-Suba toda a stack com um único comando:
+POST/DELETE são **assíncronos** via broker. Escolha um perfil:
 
 ```bash
-docker compose up --build
+# RabbitMQ
+make up-rabbitmq
+
+# SQS via LocalStack
+make up-sqs
+```
+
+Parar:
+
+```bash
+make down
 ```
 
 Serviços:
 
 | Serviço | Porta | Descrição |
 |---------|-------|-----------|
-| gateway | `8080` | API REST + Swagger |
-| movies | `50051` | gRPC MovieService |
-| mongo | `27017` | MongoDB (seed automático com `data/movies.json`) |
+| gateway | `8080` | API REST + Swagger (GET sync / POST-DELETE async) |
+| movies | `50051` | gRPC + consumer de comandos |
+| mongo | `27017` | MongoDB (seed automático) |
+| rabbitmq | `5672` / `15672` | Broker (perfil `rabbitmq`) |
+| localstack | `4566` | SQS (perfil `sqs`) |
 
 Swagger UI: [http://localhost:8080/swagger/](http://localhost:8080/swagger/)
 
@@ -39,7 +51,7 @@ Buscar por id:
 curl -s http://localhost:8080/movies/8
 ```
 
-Criar filme:
+Criar filme (async → `202 Accepted`):
 
 ```bash
 curl -s -X POST http://localhost:8080/movies \
@@ -47,42 +59,40 @@ curl -s -X POST http://localhost:8080/movies \
   -d '{"title":"Inception","year":"2010"}'
 ```
 
-Remover filme (soft delete):
+Resposta:
 
-```bash
-curl -i -X DELETE http://localhost:8080/movies/8
+```json
+{"title":"Inception","year":"2010","status":"accepted"}
 ```
 
-O `DELETE` marca o filme como removido (`deleted_at`) sem apagar o documento. Filmes soft-deleted deixam de aparecer em `GET /movies` e `GET /movies/{id}`.
+Remover filme (async soft delete → `202 Accepted`):
+
+```bash
+curl -s -X DELETE http://localhost:8080/movies/8
+```
+
+Resposta:
+
+```json
+{"id":8,"status":"accepted"}
+```
+
+O consumer aplica soft delete (`deleted_at`). Após processar, o filme deixa de aparecer em `GET`.
 
 ## Estrutura da solução
 
 ```text
 .
-├── data/movies.json              # dataset do teste
+├── data/movies.json
 ├── docker-compose.yml
-├── proto/movies/v1/              # contrato Protobuf
-├── gen/go/movies/v1/             # stubs gerados
+├── pkg/messaging/                # porta agnóstica + rabbitmq/sqs
+├── proto/movies/v1/
+├── gen/go/movies/v1/
 ├── services/
-│   ├── gateway/                  # API Gateway (HTTP → gRPC)
-│   │   └── internal/
-│   │       ├── adapters/httpapi
-│   │       ├── adapters/grpcclient
-│   │       ├── application
-│   │       ├── domain
-│   │       └── ports
-│   └── movies/                   # microsserviço Movies
-│       └── internal/
-│           ├── adapters/grpcserver
-│           ├── adapters/mongodb
-│           ├── adapters/memory
-│           ├── application
-│           ├── domain
-│           └── ports
+│   ├── gateway/                  # HTTP → gRPC (reads) + publish (writes)
+│   └── movies/                   # gRPC + consumer de eventos
 └── Makefile
 ```
-
-Arquitetura hexagonal: regras de negócio em `domain`/`application`, dependências externas isoladas em `adapters`, contratos em `ports`.
 
 ## Geração do contrato gRPC
 
@@ -94,12 +104,11 @@ make proto
 ## Testes
 
 ```bash
-go test ./services/movies/...
-go test ./services/gateway/...
+make test
 ```
 
 - Com mocks: use cases em `application`
-- Sem mocks: domain e repositório in-memory
+- Sem mocks: domain, repositório in-memory e processor de eventos
 
 ## Kubernetes (opcional)
 

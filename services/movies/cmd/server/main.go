@@ -16,7 +16,9 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	moviesv1 "github.com/edwildson/go-movies-microservice/gen/go/movies/v1"
+	"github.com/edwildson/go-movies-microservice/pkg/messaging/broker"
 	"github.com/edwildson/go-movies-microservice/services/movies/internal/adapters/grpcserver"
+	"github.com/edwildson/go-movies-microservice/services/movies/internal/adapters/messaging/worker"
 	"github.com/edwildson/go-movies-microservice/services/movies/internal/adapters/mongodb"
 	"github.com/edwildson/go-movies-microservice/services/movies/internal/application"
 )
@@ -41,6 +43,7 @@ type config struct {
 	MongoColl    string
 	SeedFile     string
 	MongoTimeout time.Duration
+	Messaging    broker.Config
 }
 
 func loadConfig() config {
@@ -51,6 +54,15 @@ func loadConfig() config {
 		MongoColl:    envOr("MONGO_COLLECTION", "movies"),
 		SeedFile:     envOr("MOVIES_SEED_FILE", "/data/movies.json"),
 		MongoTimeout: 10 * time.Second,
+		Messaging: broker.Config{
+			Broker:       envOr("MESSAGING_BROKER", "rabbitmq"),
+			QueueName:    envOr("MESSAGING_QUEUE", "movies.commands"),
+			RabbitURL:    envOr("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/"),
+			SQSEndpoint:  envOr("AWS_ENDPOINT_URL", "http://localhost:4566"),
+			SQSRegion:    envOr("AWS_REGION", "us-east-1"),
+			SQSAccessKey: envOr("AWS_ACCESS_KEY_ID", "test"),
+			SQSSecretKey: envOr("AWS_SECRET_ACCESS_KEY", "test"),
+		},
 	}
 }
 
@@ -96,18 +108,31 @@ func run(ctx context.Context, cfg config, logger *slog.Logger) error {
 		return fmt.Errorf("listen %s: %w", cfg.GRPCAddr, err)
 	}
 
-	errCh := make(chan error, 1)
+	consumer, err := broker.NewConsumer(ctx, cfg.Messaging)
+	if err != nil {
+		return err
+	}
+	defer consumer.Close()
+
+	processor := worker.NewProcessor(service, logger)
+
+	errCh := make(chan error, 2)
 	go func() {
 		logger.Info("movies gRPC server listening", "addr", cfg.GRPCAddr)
 		errCh <- server.Serve(lis)
 	}()
+	go func() {
+		logger.Info("movies messaging consumer started", "broker", cfg.Messaging.Broker, "queue", cfg.Messaging.QueueName)
+		errCh <- consumer.Run(ctx, processor.Handler())
+	}()
 
 	select {
 	case <-ctx.Done():
-		logger.Info("shutting down movies gRPC server")
+		logger.Info("shutting down movies service")
 		server.GracefulStop()
 		return nil
 	case err := <-errCh:
+		server.GracefulStop()
 		return err
 	}
 }

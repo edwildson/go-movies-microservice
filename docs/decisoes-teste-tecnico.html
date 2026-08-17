@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Go Movies Microservice — Guia para Entrevista Técnica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --bg-elevated: #1a222c;
+      --bg-soft: #151c24;
+      --line: #2a3542;
+      --text: #e8eef4;
+      --muted: #9aabbc;
+      --accent: #3dbea0;
+      --accent-dim: rgba(61, 190, 160, 0.12);
+      --warn: #e0a45c;
+      --warn-dim: rgba(224, 164, 92, 0.12);
+      --ok: #6ecf8e;
+      --ok-dim: rgba(110, 207, 142, 0.12);
+      --info: #6eb4ec;
+      --info-dim: rgba(110, 180, 236, 0.12);
+      --radius: 10px;
+      --max: 960px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "DM Sans", system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 10% -10%, #1a2a32 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #1c2430 0%, transparent 50%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 17px;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap {
+      width: min(var(--max), calc(100% - 2rem));
+      margin: 0 auto;
+    }
+
+    header.hero {
+      padding: 4.5rem 0 3rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .eyebrow {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 0 0 1rem;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      line-height: 1.15;
+      font-weight: 700;
+      margin: 0 0 1rem;
+      letter-spacing: -0.02em;
+    }
+
+    .lede {
+      color: var(--muted);
+      font-size: 1.1rem;
+      max-width: 46rem;
+      margin: 0 0 1.25rem;
+    }
+
+    .pitch {
+      background: var(--accent-dim);
+      border: 1px solid rgba(61, 190, 160, 0.25);
+      border-radius: var(--radius);
+      padding: 1rem 1.15rem;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
+    .pitch strong { color: var(--accent); }
+
+    nav.toc {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(10px);
+      background: rgba(15, 20, 25, 0.92);
+      border-bottom: 1px solid var(--line);
+    }
+
+    nav.toc .wrap {
+      display: flex;
+      gap: 0.25rem;
+      overflow-x: auto;
+      padding: 0.75rem 0;
+      scrollbar-width: thin;
+    }
+
+    nav.toc a {
+      color: var(--muted);
+      font-size: 0.82rem;
+      white-space: nowrap;
+      padding: 0.4rem 0.65rem;
+      border-radius: 999px;
+      text-decoration: none;
+    }
+
+    nav.toc a:hover,
+    nav.toc a:focus {
+      color: var(--text);
+      background: var(--bg-elevated);
+      text-decoration: none;
+    }
+
+    section {
+      padding: 3.25rem 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    h2 {
+      font-size: 1.55rem;
+      margin: 0 0 0.75rem;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      font-size: 1.1rem;
+      margin: 1.75rem 0 0.6rem;
+      color: var(--text);
+    }
+
+    h4 {
+      font-size: 0.98rem;
+      margin: 1.25rem 0 0.45rem;
+      color: var(--text);
+    }
+
+    p { margin: 0 0 1rem; color: var(--muted); }
+    p strong, li strong { color: var(--text); font-weight: 600; }
+
+    ul, ol {
+      margin: 0 0 1rem;
+      padding-left: 1.2rem;
+      color: var(--muted);
+    }
+
+    li { margin: 0.35rem 0; }
+    li::marker { color: var(--accent); }
+
+    .grid {
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      margin: 1.25rem 0;
+    }
+
+    .grid-2 {
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.15rem;
+    }
+
+    .card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1rem;
+    }
+
+    .card p:last-child { margin-bottom: 0; }
+
+    .badge {
+      display: inline-block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      margin-bottom: 0.55rem;
+    }
+
+    .badge.ok { background: var(--ok-dim); color: var(--ok); }
+    .badge.warn { background: var(--warn-dim); color: var(--warn); }
+    .badge.accent { background: var(--accent-dim); color: var(--accent); }
+    .badge.info { background: var(--info-dim); color: var(--info); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.93rem;
+      margin: 1rem 0 1.25rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.7rem 0.75rem;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    td { color: var(--muted); }
+    td:first-child { color: var(--text); font-weight: 500; }
+
+    .arch {
+      background: var(--bg-soft);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      overflow-x: auto;
+      margin: 1rem 0 1.25rem;
+    }
+
+    .arch pre {
+      margin: 0;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.76rem;
+      line-height: 1.45;
+      color: var(--text);
+      white-space: pre;
+    }
+
+    code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.86em;
+      background: var(--bg-elevated);
+      border: 1px solid var(--line);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    .callout {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-dim);
+      padding: 0.9rem 1rem;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      margin: 1.25rem 0;
+    }
+
+    .callout.warn {
+      border-left-color: var(--warn);
+      background: var(--warn-dim);
+    }
+
+    .callout.info {
+      border-left-color: var(--info);
+      background: var(--info-dim);
+    }
+
+    .callout p { margin: 0; color: var(--text); }
+
+    .qa {
+      background: var(--bg-elevated);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+      margin: 0.85rem 0;
+    }
+
+    .qa-q {
+      font-weight: 600;
+      color: var(--text);
+      margin: 0 0 0.45rem;
+    }
+
+    .qa-a {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    .timeline {
+      border-left: 2px solid var(--line);
+      margin: 1rem 0 1.25rem 0.5rem;
+      padding-left: 1.25rem;
+    }
+
+    .timeline-item {
+      margin-bottom: 1rem;
+      position: relative;
+    }
+
+    .timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -1.45rem;
+      top: 0.45rem;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .timeline-item h4 { margin-top: 0; }
+
+    footer {
+      padding: 2.5rem 0 3.5rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    @media (max-width: 640px) {
+      body { font-size: 16px; }
+      header.hero { padding-top: 3rem; }
+      th, td { padding: 0.55rem 0.4rem; }
+    }
+
+    @media print {
+      nav.toc { position: static; }
+      body { background: #fff; color: #111; }
+      .card, .arch, .qa { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Teste Técnico · Back-end Go · Entrevista</p>
+      <h1>Go Movies Microservice</h1>
+      <p class="lede">
+        Guia completo das decisões técnicas e arquiteturais para apresentar na entrevista.
+        Cobre o que foi entregue em <code>develop</code>, os diferenciais e como justificar cada escolha.
+      </p>
+      <div class="pitch">
+        <strong>Elevator pitch (30s):</strong>
+        API REST de filmes em Go com arquitetura hexagonal, dividida em API Gateway (HTTP/Swagger)
+        e serviço Movies (gRPC + persistência). Leituras síncronas via gRPC; escritas podem ser
+        síncronas (baseline) ou assíncronas via mensageria (diferencial Event Driven).
+        MongoDB com seed automático de ~28k filmes, testes com e sem mocks, Docker com um comando
+        e manifests Kubernetes opcionais.
+      </div>
+    </div>
+  </header>
+
+  <nav class="toc" aria-label="Sumário">
+    <div class="wrap">
+      <a href="#pitch">Pitch</a>
+      <a href="#pedido">O pedido</a>
+      <a href="#versoes">Versões</a>
+      <a href="#visao">Arquitetura</a>
+      <a href="#hexagonal">Hexagonal</a>
+      <a href="#fluxos">Fluxos</a>
+      <a href="#grpc">gRPC</a>
+      <a href="#mongo">MongoDB</a>
+      <a href="#mensageria">Mensageria</a>
+      <a href="#decisoes">Decisões</a>
+      <a href="#testes">Testes</a>
+      <a href="#docker">Docker/K8s</a>
+      <a href="#modulos">Módulos</a>
+      <a href="#tradeoffs">Trade-offs</a>
+      <a href="#demo">Demo</a>
+      <a href="#entrevista">Perguntas</a>
+      <a href="#avaliacao">Critérios</a>
+    </div>
+  </nav>
+
+  <main>
+    <!-- PITCH RÁPIDO -->
+    <section id="pitch">
+      <div class="wrap">
+        <h2>Resumo executivo para a entrevista</h2>
+        <div class="grid grid-2">
+          <article class="card">
+            <span class="badge ok">O que entregar verbalmente</span>
+            <h3>Problema → Solução</h3>
+            <p>
+              O teste pedia uma API REST de filmes que demonstrasse <strong>arquitetura, qualidade e boas práticas</strong>,
+              não só CRUD. Separei responsabilidades em Gateway (contrato HTTP) e Movies (domínio + banco),
+              com gRPC entre eles, hexagonal em cada serviço e containerização completa.
+            </p>
+          </article>
+          <article class="card">
+            <span class="badge accent">Diferencial</span>
+            <h3>O que te destaca</h3>
+            <p>
+              PRs incrementais, paginação (Swagger usável), soft delete, Kubernetes,
+              mensageria agnóstica (RabbitMQ/SQS) e testes em camadas — mocks só onde faz sentido.
+            </p>
+          </article>
+        </div>
+
+        <h3>Mapa mental em 4 camadas</h3>
+        <table>
+          <thead>
+            <tr><th>Camada</th><th>Responsabilidade</th><th>Onde no código</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Entrada (driving)</td>
+              <td>HTTP no Gateway, gRPC no Movies, consumer de eventos</td>
+              <td><code>httpapi</code>, <code>grpcserver</code>, <code>worker</code></td>
+            </tr>
+            <tr>
+              <td>Application</td>
+              <td>Orquestra use cases; não conhece Mongo, Rabbit ou HTTP</td>
+              <td><code>internal/application</code></td>
+            </tr>
+            <tr>
+              <td>Domain</td>
+              <td>Entidades, validações, erros de negócio, paginação</td>
+              <td><code>internal/domain</code></td>
+            </tr>
+            <tr>
+              <td>Saída (driven)</td>
+              <td>MongoDB, gRPC client, publisher de mensagens</td>
+              <td><code>mongodb</code>, <code>grpcclient</code>, <code>pkg/messaging</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- O PEDIDO -->
+    <section id="pedido">
+      <div class="wrap">
+        <h2>O que o teste pediu</h2>
+        <p>
+          Avaliar <strong>qualidade de código, organização, arquitetura, testes, containerização e documentação</strong>.
+          O dataset vem de <code>movies.json</code> (~28.000 filmes).
+        </p>
+        <div class="grid">
+          <article class="card">
+            <span class="badge accent">Obrigatório</span>
+            <h3>API REST</h3>
+            <p>GET/POST <code>/movies</code>, GET/DELETE <code>/movies/{id}</code></p>
+          </article>
+          <article class="card">
+            <span class="badge accent">Obrigatório</span>
+            <h3>Arquitetura</h3>
+            <p>Hexagonal + microsserviços + gRPC/Protobuf + 3 containers</p>
+          </article>
+          <article class="card">
+            <span class="badge accent">Obrigatório</span>
+            <h3>Qualidade</h3>
+            <p>Testes com mocks e sem mocks, Swagger, README com curls, um comando Docker</p>
+          </article>
+          <article class="card">
+            <span class="badge warn">Opcional</span>
+            <h3>Diferenciais</h3>
+            <p>Kubernetes, Event Driven, LocalStack/DynamoDB</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- VERSÕES: DEVELOP vs EVENT-DRIVEN -->
+    <section id="versoes">
+      <div class="wrap">
+        <h2>Duas versões da solução — saiba qual apresentar</h2>
+        <div class="callout warn">
+          <p>
+            <strong>Importante:</strong> A branch <code>develop</code> (mergeada no GitHub) contém a solução
+            <em>baseline</em> exigida pelo PDF. A extensão <strong>Event Driven</strong> está na branch local
+            <code>feat/event-driven-messaging</code> (POST/DELETE assíncronos). Na entrevista, apresente
+            primeiro o baseline e depois o diferencial como evolução consciente.
+          </p>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Aspecto</th>
+              <th>develop (baseline mergeado)</th>
+              <th>feat/event-driven-messaging</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GET /movies, GET /movies/{id}</td>
+              <td>Gateway → gRPC → Movies → Mongo</td>
+              <td>Igual (síncrono)</td>
+            </tr>
+            <tr>
+              <td>POST /movies</td>
+              <td>Gateway → gRPC → Movies → Mongo → <strong>201 Created</strong></td>
+              <td>Gateway publica evento → <strong>202 Accepted</strong> → consumer persiste</td>
+            </tr>
+            <tr>
+              <td>DELETE /movies/{id}</td>
+              <td>Gateway → gRPC → soft delete → <strong>204 No Content</strong></td>
+              <td>Gateway publica evento → <strong>202 Accepted</strong> → consumer soft delete</td>
+            </tr>
+            <tr>
+              <td>Containers</td>
+              <td>gateway + movies + mongo (3)</td>
+              <td>+ rabbitmq <em>ou</em> localstack (profile Compose)</td>
+            </tr>
+            <tr>
+              <td>Subir stack</td>
+              <td><code>docker compose up --build</code></td>
+              <td><code>make up-rabbitmq</code> ou <code>make up-sqs</code></td>
+            </tr>
+            <tr>
+              <td>gRPC Create/Delete</td>
+              <td>Expostos e usados pelo Gateway</td>
+              <td>Continuam no Movies (consumer usa application layer)</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Por que manter gRPC Create/Delete no proto mesmo com Event Driven?</h3>
+        <p>
+          O contrato gRPC permanece completo porque: (1) atende o requisito do teste;
+          (2) permite testes diretos do serviço Movies; (3) o consumer reutiliza os mesmos use cases
+          que o gRPC usaria — <strong>uma única application layer, múltiplos adapters de entrada</strong>.
+          No Gateway, POST/DELETE deixam de chamar gRPC e passam a publicar eventos.
+        </p>
+      </div>
+    </section>
+
+    <!-- ARQUITETURA -->
+    <section id="visao">
+      <div class="wrap">
+        <h2>Visão geral da arquitetura</h2>
+
+        <h3>Baseline (develop) — fluxo síncrono</h3>
+        <div class="arch">
+          <pre>Cliente HTTP
+    │
+    ▼
+┌─────────────────────┐         gRPC (todas operações)        ┌─────────────────────┐
+│    API Gateway      │ ───────────────────────────────────────►│   Movies Service    │
+│  REST + Swagger     │◄─────────────────────────────────────── │  gRPC + Application │
+│  (sem regra negócio)│                                         │  + Mongo adapter    │
+└─────────────────────┘                                         └──────────┬──────────┘
+                                                                           │
+                                                                           ▼
+                                                                ┌─────────────────────┐
+                                                                │      MongoDB        │
+                                                                │  ~28k filmes seed   │
+                                                                │  + soft delete      │
+                                                                └─────────────────────┘</pre>
+        </div>
+
+        <h3>Event Driven — leitura síncrona, escrita assíncrona</h3>
+        <div class="arch">
+          <pre>Cliente HTTP
+    │
+    ├─ GET ──────────────────► Gateway ──gRPC──► Movies ──► Mongo
+    │
+    └─ POST/DELETE ──────────► Gateway ──publish──► ┌─────────────────┐
+                                                    │ RabbitMQ ou SQS │
+                                                    └────────┬────────┘
+                                                             │ consume
+                                                             ▼
+                                                    Movies Worker ──► Application ──► Mongo</pre>
+        </div>
+
+        <div class="callout">
+          <p>
+            <strong>Por que Gateway + Movies?</strong> O enunciado exige microsserviços e gRPC.
+            O Gateway isola o contrato REST/Swagger; o Movies concentra domínio, persistência e
+            (no diferencial) processamento de comandos. Isso simula um API Gateway real em produção.
+          </p>
+        </div>
+
+        <h3>Requisitos obrigatórios × entrega</h3>
+        <table>
+          <thead>
+            <tr><th>Pedido</th><th>Entrega</th><th>Justificativa</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Endpoints REST</td>
+              <td>Handlers em <code>services/gateway/internal/adapters/httpapi</code></td>
+              <td>Cliente só fala HTTP; gRPC fica interno</td>
+            </tr>
+            <tr>
+              <td>Hexagonal</td>
+              <td><code>domain</code> / <code>application</code> / <code>ports</code> / <code>adapters</code></td>
+              <td>Regras desacopladas de infra</td>
+            </tr>
+            <tr>
+              <td>3 containers</td>
+              <td>gateway + movies + mongo</td>
+              <td>Atende microsserviços + banco</td>
+            </tr>
+            <tr>
+              <td>gRPC + Protobuf</td>
+              <td><code>proto/movies/v1/movies.proto</code> → <code>gen/go</code></td>
+              <td>Contrato tipado, versionável, eficiente</td>
+            </tr>
+            <tr>
+              <td>Um comando Docker</td>
+              <td><code>docker compose up --build</code> (baseline)</td>
+              <td>Reprodutível, sem setup manual</td>
+            </tr>
+            <tr>
+              <td>movies.json</td>
+              <td>Seed automático se collection vazia</td>
+              <td>Zero passos manuais de import</td>
+            </tr>
+            <tr>
+              <td>Testes com/sem mocks</td>
+              <td>Mocks em <code>application</code>; domain + memory sem mocks</td>
+              <td>Ver seção Testes</td>
+            </tr>
+            <tr>
+              <td>Swagger + README</td>
+              <td><code>/swagger/</code>, OpenAPI embed, curls no README</td>
+              <td>Facilita avaliação e onboarding</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- HEXAGONAL -->
+    <section id="hexagonal">
+      <div class="wrap">
+        <h2>Arquitetura hexagonal na prática</h2>
+        <p>
+          Cada serviço (Gateway e Movies) tem seu próprio hexágono. O núcleo <strong>nunca importa</strong>
+          drivers externos (Mongo driver, net/http, amqp, aws-sdk).
+        </p>
+
+        <div class="grid grid-2">
+          <article class="card">
+            <span class="badge ok">Movies Service</span>
+            <h3>Portas de entrada (driving)</h3>
+            <ul>
+              <li><code>grpcserver</code> — adapta protobuf ↔ application</li>
+              <li><code>worker/processor</code> — adapta eventos ↔ application (Event Driven)</li>
+            </ul>
+            <h3>Portas de saída (driven)</h3>
+            <ul>
+              <li><code>ports.MovieRepository</code></li>
+              <li>Adapters: <code>mongodb</code>, <code>memory</code></li>
+            </ul>
+          </article>
+          <article class="card">
+            <span class="badge ok">Gateway</span>
+            <h3>Portas de entrada</h3>
+            <ul>
+              <li><code>httpapi.Handler</code> — REST + Swagger</li>
+            </ul>
+            <h3>Portas de saída</h3>
+            <ul>
+              <li><code>ports.MovieClient</code> — leituras via gRPC</li>
+              <li><code>ports.MovieCommandPublisher</code> — escritas async (Event Driven)</li>
+            </ul>
+          </article>
+        </div>
+
+        <h3>Dependency rule (regra de dependência)</h3>
+        <div class="arch">
+          <pre>adapters ──► application ──► domain
+   ▲              │
+   │              ▼
+ ports ◄─────────┘
+
+• domain: zero imports de projeto (só stdlib)
+• application: importa domain + ports (interfaces)
+• adapters: implementam ports e chamam application
+• cmd/main.go: wiring (composition root) — único lugar que instancia tudo</pre>
+        </div>
+
+        <h3>Benefícios concretos que você pode citar</h3>
+        <ul>
+          <li><strong>Trocar Mongo por DynamoDB</strong> — novo adapter implementando <code>MovieRepository</code>; domain e application intactos.</li>
+          <li><strong>Trocar RabbitMQ por SQS</strong> — factory em <code>pkg/messaging/broker</code>; Gateway e Movies não importam SDK específico.</li>
+          <li><strong>Testar use cases</strong> — mock de <code>MovieRepository</code> ou <code>MovieClient</code> na application, sem subir Docker.</li>
+          <li><strong>Duas entradas no Movies</strong> — gRPC e consumer usam o mesmo <code>MovieService</code> (application).</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- FLUXOS -->
+    <section id="fluxos">
+      <div class="wrap">
+        <h2>Fluxos detalhados por operação</h2>
+
+        <h3>GET /movies?page=1&amp;page_size=10</h3>
+        <ol>
+          <li>Handler parseia query params (<code>page</code>, <code>page_size</code>).</li>
+          <li>Gateway <code>application.ListMovies</code> valida e delega ao <code>MovieClient</code> (gRPC).</li>
+          <li>Movies gRPC server chama <code>application.ListMovies</code>.</li>
+          <li>Domain normaliza paginação: default page=1, page_size=10, max=100.</li>
+          <li>Mongo filtra <code>deleted_at</code> inexistente, conta total, skip/limit, ordena por <code>_id</code>.</li>
+          <li>Resposta: <code>{ movies, page, page_size, total }</code>.</li>
+        </ol>
+
+        <h3>POST /movies (baseline — síncrono)</h3>
+        <ol>
+          <li>Handler decodifica JSON <code>{ title, year }</code>.</li>
+          <li>Gateway chama gRPC <code>CreateMovie</code>.</li>
+          <li>Domain <code>NewMovie</code> valida title/year não vazios.</li>
+          <li>Mongo gera próximo ID (max _id + 1), insere documento.</li>
+          <li>Resposta <strong>201 Created</strong> com filme incluindo <code>id</code>.</li>
+        </ol>
+
+        <h3>POST /movies (Event Driven — assíncrono)</h3>
+        <ol>
+          <li>Gateway valida input e publica envelope JSON na fila.</li>
+          <li>Resposta imediata <strong>202 Accepted</strong>: <code>{ title, year, status: "accepted" }</code>.</li>
+          <li>Consumer no Movies deserializa <code>movie.create.requested</code>.</li>
+          <li>Chama <code>application.CreateMovie</code> — mesma lógica do gRPC.</li>
+          <li>Cliente precisa listar (GET) para ver o filme com ID gerado.</li>
+        </ol>
+
+        <h3>DELETE /movies/{id}</h3>
+        <ol>
+          <li>Baseline: gRPC → <code>repo.Delete</code> → Mongo seta <code>deleted_at</code> → <strong>204</strong>.</li>
+          <li>Event Driven: publica <code>movie.delete.requested</code> → <strong>202</strong> → consumer aplica soft delete.</li>
+          <li>GET subsequente retorna <strong>404</strong> (filtro <code>deleted_at</code> exclui o registro).</li>
+        </ol>
+
+        <div class="callout info">
+          <p>
+            <strong>Semântica eventual (Event Driven):</strong> Entre o 202 e o processamento há uma janela
+            (~1–3s local). Se o entrevistador perguntar, cite que em produção usaria
+            idempotency key, dead-letter queue, retry com backoff e opcionalmente webhook/polling de status.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- gRPC -->
+    <section id="grpc">
+      <div class="wrap">
+        <h2>gRPC e Protobuf — decisões</h2>
+
+        <h3>Por que gRPC entre Gateway e Movies?</h3>
+        <ul>
+          <li><strong>Requisito explícito</strong> do teste técnico.</li>
+          <li><strong>Contrato fortemente tipado</strong> — erros de compatibilidade aparecem em compile time.</li>
+          <li><strong>Performance</strong> — HTTP/2, binary serialization; relevante com listagens paginadas grandes.</li>
+          <li><strong>Evolution</strong> — campos opcionais, versionamento de package (<code>movies.v1</code>).</li>
+        </ul>
+
+        <h3>Contrato proto (<code>proto/movies/v1/movies.proto</code>)</h3>
+        <table>
+          <thead>
+            <tr><th>RPC</th><th>Uso baseline</th><th>Observação</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>ListMovies</td>
+              <td>Gateway GET /movies</td>
+              <td>page, page_size, total na response</td>
+            </tr>
+            <tr>
+              <td>GetMovie</td>
+              <td>Gateway GET /movies/{id}</td>
+              <td>404 mapeado para gRPC NotFound</td>
+            </tr>
+            <tr>
+              <td>CreateMovie</td>
+              <td>Gateway POST (sync)</td>
+              <td>Event Driven: usado só pelo consumer</td>
+            </tr>
+            <tr>
+              <td>DeleteMovie</td>
+              <td>Gateway DELETE (sync)</td>
+              <td>Event Driven: usado só pelo consumer</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Mapeamento de erros domain → gRPC</h3>
+        <p>
+          O adapter <code>grpcserver</code> traduz erros de domínio para status codes gRPC:
+          <code>ErrNotFound</code> → <code>NotFound</code>,
+          validações → <code>InvalidArgument</code>,
+          duplicata → <code>AlreadyExists</code>.
+          O Gateway traduz gRPC → HTTP (404, 400, 500).
+        </p>
+
+        <h3>Reflection habilitada</h3>
+        <p>
+          <code>reflection.Register(server)</code> no Movies permite inspecionar o serviço com
+          <code>grpcurl</code> — útil para debug sem Swagger.
+        </p>
+
+        <h3>Go 1.25 nos módulos</h3>
+        <p>
+          Escolhido por compatibilidade do toolchain gRPC nas imagens Docker (<code>golang:1.25-alpine</code>).
+          Monorepo com <code>go.work</code> unificando gateway, movies, gen e pkg/messaging.
+        </p>
+      </div>
+    </section>
+
+    <!-- MONGODB -->
+    <section id="mongo">
+      <div class="wrap">
+        <h2>MongoDB — persistência e decisões</h2>
+
+        <h3>Modelo de documento</h3>
+        <div class="arch">
+          <pre>{
+  "_id": 8,              // int64 — mesmo tipo do movies.json
+  "title": "Inception",
+  "year": "2010",
+  "deleted_at": null     // omitido quando ativo (soft delete)
+}</pre>
+        </div>
+
+        <h3>Decisões de modelagem</h3>
+        <ul>
+          <li><strong>_id numérico</strong> — preserva IDs do seed JSON; facilita GET/DELETE por id do enunciado.</li>
+          <li><strong>year como string</strong> — espelha o JSON original (não força conversão desnecessária).</li>
+          <li><strong>Soft delete via deleted_at</strong> — UPDATE com <code>$set</code>, não remove documento.</li>
+          <li><strong>Filtro activeFilter()</strong> — <code>deleted_at: { $exists: false }</code> em List e GetByID.</li>
+        </ul>
+
+        <h3>Índices</h3>
+        <ul>
+          <li><code>idx_title</code> — buscas futuras por título.</li>
+          <li><code>idx_deleted_at</code> — otimiza filtro de registros ativos.</li>
+        </ul>
+
+        <h3>Geração de ID em creates</h3>
+        <p>
+          <code>nextID()</code> busca documento com maior <code>_id</code> e incrementa.
+          Simples e adequado ao escopo do teste. Em produção você citaria:
+          sequência dedicada, UUID, ou ObjectId — trade-off entre simplicidade e concorrência.
+        </p>
+
+        <h3>Seed automático</h3>
+        <p>
+          <code>SeedFromFile</code> verifica <code>Count() == 0</code> antes de importar
+          <code>data/movies.json</code>. Idempotente: reiniciar container não duplica dados.
+          <code>InsertMany</code> com <code>SetOrdered(false)</code> tolera duplicatas parciais.
+        </p>
+
+        <h3>Repositório in-memory</h3>
+        <p>
+          Adapter <code>memory</code> implementa a mesma porta — usado em testes de integração leve
+          sem Mongo. Demonstra que a porta funciona independente do banco.
+        </p>
+      </div>
+    </section>
+
+    <!-- MENSAGERIA -->
+    <section id="mensageria">
+      <div class="wrap">
+        <h2>Event Driven — mensageria agnóstica</h2>
+        <p>
+          Diferencial opcional do PDF. Implementado na branch <code>feat/event-driven-messaging</code>.
+        </p>
+
+        <h3>Pacote <code>pkg/messaging</code></h3>
+        <table>
+          <thead>
+            <tr><th>Componente</th><th>Responsabilidade</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Publisher</code> / <code>Consumer</code></td>
+              <td>Interfaces agnósticas (Publish, Run, Close)</td>
+            </tr>
+            <tr>
+              <td><code>events</code></td>
+              <td>Envelope JSON + tipos <code>movie.create.requested</code>, <code>movie.delete.requested</code></td>
+            </tr>
+            <tr>
+              <td><code>rabbitmq</code></td>
+              <td>Adapter AMQP — fila durável <code>movies.commands</code></td>
+            </tr>
+            <tr>
+              <td><code>sqs</code></td>
+              <td>Adapter AWS SQS via LocalStack (endpoint customizável)</td>
+            </tr>
+            <tr>
+              <td><code>broker/factory</code></td>
+              <td>Seleciona adapter via env <code>MESSAGING_BROKER=rabbitmq|sqs</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Formato do evento</h3>
+        <div class="arch">
+          <pre>{
+  "type": "movie.create.requested",
+  "payload": { "title": "Inception", "year": "2010" }
+}
+
+{
+  "type": "movie.delete.requested",
+  "payload": { "id": 8 }
+}</pre>
+        </div>
+
+        <h3>Por que envelope com type + payload?</h3>
+        <ul>
+          <li>Um consumer pode rotear múltiplos tipos de evento (switch no processor).</li>
+          <li>Extensível para <code>movie.updated</code> etc. sem mudar o broker.</li>
+          <li>Payload espelha o body HTTP — contrato familiar para quem consome a API.</li>
+        </ul>
+
+        <h3>Compose profiles</h3>
+        <p>
+          RabbitMQ e LocalStack ficam em profiles separados para não obrigar ambos na subida.
+          <code>depends_on: condition: service_healthy</code> garante broker pronto antes dos serviços.
+        </p>
+
+        <h3>O que faltaria em produção (cite na entrevista)</h3>
+        <ul>
+          <li>Dead-letter queue (DLQ) para mensagens com falha permanente.</li>
+          <li>Idempotência (dedup por messageId ou idempotency key).</li>
+          <li>Outbox pattern se precisar consistência DB + evento atômica.</li>
+          <li>Observabilidade: correlation ID do HTTP propagado no evento.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- DECISÕES -->
+    <section id="decisoes">
+      <div class="wrap">
+        <h2>Decisões técnicas — lista completa</h2>
+
+        <table>
+          <thead>
+            <tr><th>#</th><th>Decisão</th><th>Alternativa considerada</th><th>Por que escolhemos</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td>Dois microsserviços (Gateway + Movies)</td>
+              <td>Monolito com camadas</td>
+              <td>Atende requisito; separa contrato público de domínio</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td>REST externo, gRPC interno</td>
+              <td>gRPC exposto ao cliente</td>
+              <td>PDF pede REST; gRPC é para comunicação serviço-a-serviço</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td>Paginação page/page_size</td>
+              <td>Cursor-based</td>
+              <td>Simples, Swagger-friendly; dataset 28k quebrava UI sem paginação</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td>Soft delete (deleted_at)</td>
+              <td>Hard delete</td>
+              <td>Auditoria, reversibilidade; GET ignora removidos</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td>Erros de domínio como <code>var ErrX</code></td>
+              <td>Strings ou códigos HTTP no domain</td>
+              <td>Domain não conhece HTTP/gRPC; adapters mapeiam</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td>stdlib <code>net/http</code> + ServeMux Go 1.22+</td>
+              <td>Gin/Echo/Fiber</td>
+              <td>Menos dependências; roteamento <code>GET /movies/{id}</code> nativo</td>
+            </tr>
+            <tr>
+              <td>7</td>
+              <td>Swagger via go:embed</td>
+              <td>Swagger gerado em build separado</td>
+              <td>Docs versionadas com o código; zero pipeline extra</td>
+            </tr>
+            <tr>
+              <td>8</td>
+              <td>Monorepo + go.work</td>
+              <td>Repos separados</td>
+              <td>Proto compartilhado, refactors atômicos, um clone</td>
+            </tr>
+            <tr>
+              <td>9</td>
+              <td>PRs incrementais (10 merges)</td>
+              <td>Um commit gigante</td>
+              <td>Reviewabilidade, histórico narrativo do projeto</td>
+            </tr>
+            <tr>
+              <td>10</td>
+              <td>POST/DELETE async (diferencial)</td>
+              <td>Tudo síncrono</td>
+              <td>Demonstra Event Driven; leituras permanecem sync (CQRS light)</td>
+            </tr>
+            <tr>
+              <td>11</td>
+              <td>202 sem id no POST async</td>
+              <td>202 com id pré-alocado</td>
+              <td>ID nasce no consumer/DB; evita colisão e acoplamento</td>
+            </tr>
+            <tr>
+              <td>12</td>
+              <td>Graceful shutdown</td>
+              <td>Kill abrupto</td>
+              <td>signal.NotifyContext + Shutdown/GracefulStop</td>
+            </tr>
+            <tr>
+              <td>13</td>
+              <td>slog JSON structured logging</td>
+              <td>log.Printf</td>
+              <td>Logs parseáveis; padrão Go moderno</td>
+            </tr>
+            <tr>
+              <td>14</td>
+              <td>Mongo healthcheck no Compose</td>
+              <td>depends_on simples</td>
+              <td>Movies só sobe após Mongo responder ping</td>
+            </tr>
+            <tr>
+              <td>15</td>
+              <td>DynamoDB em branch separada (planejado)</td>
+              <td>Misturar com messaging</td>
+              <td>Um diferencial por PR; hexagonal permite adapter novo</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Paginação — detalhe técnico</h3>
+        <p>
+          Defaults: page=1, page_size=10, máximo 100. Motivo original: Swagger Try it out
+          retornava ~1.7 MB e falhava com "Could not render responses". A paginação resolve
+          usabilidade da API <em>e</em> da documentação.
+        </p>
+
+        <h3>Histórico de entregas (PRs mergeadas)</h3>
+        <div class="timeline">
+          <div class="timeline-item">
+            <h4>PR1 — Proto + gRPC contract</h4>
+            <p>Contrato protobuf versionado; base para comunicação tipada.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR2 — Domain + use cases + mocks</h4>
+            <p>Núcleo hexagonal e testes com mocks na application.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR3 — MongoDB + seed + memory tests</h4>
+            <p>Persistência real + adapter in-memory para testes sem mock.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR4 — gRPC server Movies</h4>
+            <p>Exposição dos use cases via gRPC.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR5 — Gateway HTTP → gRPC</h4>
+            <p>API REST completa consumindo Movies.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR6 — Docker Compose</h4>
+            <p>Stack reproduzível com um comando.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR7 — Swagger + README + curls</h4>
+            <p>Documentação operacional.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR8 — Kubernetes</h4>
+            <p>Manifests Kustomize em deploy/kubernetes.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR9 — Paginação</h4>
+            <p>Fix Swagger + API usável com 28k registros.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>PR10 — Soft delete</h4>
+            <p>deleted_at no Mongo e memory; list/get filtram removidos.</p>
+          </div>
+          <div class="timeline-item">
+            <h4>Branch — Event Driven (local)</h4>
+            <p>Mensageria agnóstica; POST/DELETE 202; consumer no Movies.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTES -->
+    <section id="testes">
+      <div class="wrap">
+        <h2>Estratégia de testes</h2>
+
+        <h3>Filosofia: mocks onde isola regras; integração onde valida comportamento real</h3>
+        <table>
+          <thead>
+            <tr><th>Camada</th><th>Mock?</th><th>O que valida</th><th>Exemplo</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>domain</td>
+              <td>Não</td>
+              <td>Validações, soft delete, paginação</td>
+              <td><code>movie_test.go</code>, <code>pagination_test.go</code></td>
+            </tr>
+            <tr>
+              <td>application (movies)</td>
+              <td>Sim (repo mock)</td>
+              <td>Use cases delegam corretamente</td>
+              <td><code>service_test.go</code></td>
+            </tr>
+            <tr>
+              <td>application (gateway)</td>
+              <td>Sim (client + publisher)</td>
+              <td>Orquestração sync/async</td>
+              <td><code>service_test.go</code></td>
+            </tr>
+            <tr>
+              <td>memory repository</td>
+              <td>Não</td>
+              <td>CRUD real em memória</td>
+              <td><code>repository_test.go</code></td>
+            </tr>
+            <tr>
+              <td>grpcserver</td>
+              <td>Sim (service mock)</td>
+              <td>Mapeamento proto ↔ domain errors</td>
+              <td><code>server_test.go</code></td>
+            </tr>
+            <tr>
+              <td>worker processor</td>
+              <td>Sim (service mock)</td>
+              <td>Deserialização e roteamento de eventos</td>
+              <td><code>processor_test.go</code></td>
+            </tr>
+            <tr>
+              <td>httpapi handler</td>
+              <td>Sim (service mock)</td>
+              <td>Status codes HTTP corretos</td>
+              <td><code>handler_test.go</code></td>
+            </tr>
+            <tr>
+              <td>events</td>
+              <td>Não</td>
+              <td>Marshal/unmarshal envelope</td>
+              <td><code>events_test.go</code></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout">
+          <p>
+            <strong>Como explicar:</strong> "Mocks na application porque quero testar a orquestração
+            sem I/O. Domain e memory sem mocks porque são puros ou baratos o suficiente para
+            testar comportamento real. Não mocko o que estou tentando provar."
+          </p>
+        </div>
+
+        <h3>Executar testes</h3>
+        <p>
+          Baseline: <code>go test ./services/gateway/... ./services/movies/...</code><br>
+          Com messaging: <code>make test</code> (inclui <code>pkg/messaging</code>).
+        </p>
+      </div>
+    </section>
+
+    <!-- DOCKER / K8S -->
+    <section id="docker">
+      <div class="wrap">
+        <h2>Docker e Kubernetes</h2>
+
+        <h3>Docker Compose</h3>
+        <ul>
+          <li><strong>Multi-stage Dockerfiles</strong> — build com golang:1.25-alpine, runtime mínimo.</li>
+          <li><strong>Context na raiz</strong> — acesso a proto, gen, data/movies.json compartilhados.</li>
+          <li><strong>Healthchecks</strong> — Mongo, RabbitMQ, LocalStack antes de apps dependentes.</li>
+          <li><strong>restart: on-failure</strong> — recuperação automática em falhas transitórias.</li>
+          <li><strong>Volume mongo_data</strong> — dados persistem entre restarts.</li>
+        </ul>
+
+        <h3>Kubernetes (diferencial entregue)</h3>
+        <p>
+          Manifests em <code>deploy/kubernetes/</code> com Kustomize (namespace <code>movies</code>):
+          Deployments + Services para gateway, movies e mongo. Gateway exposto como LoadBalancer.
+        </p>
+        <p>
+          <strong>Limitação consciente:</strong> manifests são baseline (sem messaging no K8s ainda).
+          Na entrevista: "K8s cobre o stack principal; messaging no cluster seria Deployment
+          RabbitMQ ou IRSA + SQS na AWS."
+        </p>
+
+        <h3>Logs "Connection ended" no Mongo</h3>
+        <p>
+          Normal durante healthcheck/restart. Não é erro da aplicação — cite se perguntarem.
+        </p>
+      </div>
+    </section>
+
+    <!-- MÓDULOS -->
+    <section id="modulos">
+      <div class="wrap">
+        <h2>Estrutura de módulos e pacotes</h2>
+        <div class="arch">
+          <pre>go-movies-microservice/
+├── proto/movies/v1/movies.proto    # contrato gRPC (fonte da verdade)
+├── gen/go/movies/v1/               # código gerado (protoc)
+├── pkg/messaging/                  # broker agnóstico (Event Driven)
+├── data/movies.json                # ~28k filmes (seed)
+├── services/
+│   ├── gateway/
+│   │   ├── cmd/server/main.go      # composition root Gateway
+│   │   └── internal/
+│   │       ├── domain/             # tipos e erros do Gateway
+│   │       ├── application/        # use cases
+│   │       ├── ports/              # MovieClient, Publisher
+│   │       └── adapters/
+│   │           ├── httpapi/        # REST + Swagger
+│   │           ├── grpcclient/     # cliente gRPC
+│   │           └── messaging/      # publisher adapter
+│   └── movies/
+│       ├── cmd/server/main.go      # composition root Movies
+│       └── internal/
+│           ├── domain/             # Movie, erros, paginação
+│           ├── application/        # use cases
+│           ├── ports/              # MovieRepository
+│           └── adapters/
+│               ├── grpcserver/
+│               ├── mongodb/
+│               ├── memory/
+│               └── messaging/worker/
+├── docker-compose.yml
+├── deploy/kubernetes/
+├── Makefile
+└── go.work                         # workspace unificado</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRADE-OFFS -->
+    <section id="tradeoffs">
+      <div class="wrap">
+        <h2>Trade-offs e limitações (honestidade na entrevista)</h2>
+        <table>
+          <thead>
+            <tr><th>Escolha</th><th>Pró</th><th>Contra / risco</th><th>Mitigação futura</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>nextID via max(_id)+1</td>
+              <td>Simples, compatível com seed</td>
+              <td>Race condition em alta concorrência</td>
+              <td>Sequência Mongo, UUID, ou transação</td>
+            </tr>
+            <tr>
+              <td>POST async sem id</td>
+              <td>Desacoplamento total</td>
+              <td>Cliente não sabe id imediatamente</td>
+              <td>Polling, SSE, ou id pré-alocado reservado</td>
+            </tr>
+            <tr>
+              <td>At-least-once delivery</td>
+              <td>Simplicidade do broker</td>
+              <td>Eventos duplicados</td>
+              <td>Idempotency key no consumer</td>
+            </tr>
+            <tr>
+              <td>Sem auth</td>
+              <td>Escopo do teste</td>
+              <td>API aberta</td>
+              <td>JWT/API key no Gateway</td>
+            </tr>
+            <tr>
+              <td>1 réplica K8s</td>
+              <td>Demo simples</td>
+              <td>Sem HA</td>
+              <td>HPA, múltiplas réplicas, PDB</td>
+            </tr>
+            <tr>
+              <td>Year como string</td>
+              <td>Fiel ao JSON</td>
+              <td>Sem validação numérica</td>
+              <td>Regex ou tipo Year no domain</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section id="demo">
+      <div class="wrap">
+        <h2>Roteiro de demo para amanhã</h2>
+
+        <h3>Opção A — Baseline (develop) — mais seguro se messaging não estiver mergeado</h3>
+        <ol>
+          <li><code>git checkout develop && docker compose up --build</code></li>
+          <li>Abrir Swagger: <a href="http://localhost:8080/swagger/" target="_blank">localhost:8080/swagger</a></li>
+          <li>GET /movies?page=1&amp;page_size=5 — mostrar paginação e total</li>
+          <li>GET /movies/8 — filme do seed</li>
+          <li>POST /movies — 201 com id gerado</li>
+          <li>DELETE /movies/8 — 204; GET → 404</li>
+          <li><code>make test</code> ou <code>go test ./...</code> — testes passando</li>
+        </ol>
+
+        <h3>Opção B — Event Driven (branch local)</h3>
+        <ol>
+          <li><code>make up-rabbitmq</code> (ou <code>make up-sqs</code>)</li>
+          <li>GET sync — igual baseline</li>
+          <li>POST → 202 + status accepted; aguardar 2–3s; GET list mostra filme</li>
+          <li>DELETE → 202; após consumer, GET → 404</li>
+          <li>Logs: <code>movie created from event</code> / <code>movie soft-deleted from event</code></li>
+          <li>RabbitMQ UI: <a href="http://localhost:15672" target="_blank">localhost:15672</a> (guest/guest)</li>
+        </ol>
+
+        <h3>Frases para usar durante a demo</h3>
+        <ul>
+          <li>"Aqui o Gateway só traduz HTTP — a regra de negócio está no Movies."</li>
+          <li>"Esse erro 404 vem do domain ErrNotFound, mapeado no adapter gRPC/HTTP."</li>
+          <li>"A paginação existe porque 28k registros quebravam o Swagger — problema real de DX."</li>
+          <li>"No Event Driven, o consumer reutiliza o mesmo MovieService — hexagonal na prática."</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- PERGUNTAS DE ENTREVISTA -->
+    <section id="entrevista">
+      <div class="wrap">
+        <h2>Perguntas prováveis e respostas sugeridas</h2>
+
+        <div class="qa">
+          <p class="qa-q">Por que hexagonal e não MVC ou clean architecture "pura"?</p>
+          <p class="qa-a">
+            Hexagonal enfatiza portas e adapters — encaixa bem em microsserviços onde preciso
+            trocar Mongo, broker ou protocolo sem tocar no domínio. MVC misturaria HTTP com
+            regras; clean architecture seria similar, mas hexagonal deixa explícito o
+            "lado de dentro" vs "lado de fora".
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">Por que gRPC e não REST entre serviços?</p>
+          <p class="qa-a">
+            Requisito do teste. Além disso: contrato tipado, menos overhead serialização,
+            streaming futuro, e clara separação "API pública REST" vs "comunicação interna gRPC".
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">Por que POST assíncrono retorna 202 sem o id?</p>
+          <p class="qa-a">
+            O id é gerado no momento da persistência (Mongo nextID). Retornar antes exigiria
+            pré-alocar id ou aceitar inconsistência. 202 comunica "aceito para processamento";
+            o cliente consulta via GET. Em produção poderia haver endpoint de status ou webhook.
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">Como garante que mensagem não se perde?</p>
+          <p class="qa-a">
+            Fila durável no RabbitMQ; SQS com retenção. Consumer faz ack após processar.
+            Falhas retentam (depende do broker). Produção: DLQ, métricas de lag, alertas.
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">Soft delete vs hard delete?</p>
+          <p class="qa-a">
+            Soft delete: auditoria, possível undelete, analytics. Hard delete: LGPD/right to erasure.
+            Escolhi soft delete por ser comum em APIs de catálogo; hard delete seria flag ou job de purge.
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">Como testa sem subir Docker?</p>
+          <p class="qa-a">
+            go test nos pacotes: domain puro, memory repository, application com mocks.
+            Só precisa Docker para teste E2E manual ou integração com Mongo real.
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">Se precisasse escalar, o que mudaria?</p>
+          <p class="qa-a">
+            Gateway e Movies stateless → horizontal scaling. Mongo → replica set/sharding.
+            Consumer → múltiplas instâncias (competing consumers). Cache de leitura (Redis)
+            para GET frequentes. Paginação cursor-based se offset ficar lento.
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">Por que não usou framework HTTP?</p>
+          <p class="qa-a">
+            stdlib Go 1.22+ já tem roteamento por método e path params. Menos dependências,
+            binário menor, controle total. Framework ajudaria se precisasse middleware chain complexa.
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">Como adicionaria DynamoDB (diferencial planejado)?</p>
+          <p class="qa-a">
+            Novo adapter em adapters/dynamodb implementando MovieRepository. Toggle via env
+            no composition root. Domain e application inalterados — esse é o ponto do hexagonal.
+          </p>
+        </div>
+
+        <div class="qa">
+          <p class="qa-q">O que você faria diferente com mais tempo?</p>
+          <p class="qa-a">
+            Testes E2E com testcontainers, CI/CD, observabilidade (OpenTelemetry), auth no Gateway,
+            idempotência no consumer, merge do Event Driven, adapter DynamoDB, e contract tests
+            no proto.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRITÉRIOS -->
+    <section id="avaliacao">
+      <div class="wrap">
+        <h2>Mapeamento aos critérios de avaliação do teste</h2>
+        <table>
+          <thead>
+            <tr><th>Critério</th><th>Evidência concreta</th><th>Onde mostrar</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Organização e qualidade</td>
+              <td>go.work, pacotes por responsabilidade, erros tipados, slog</td>
+              <td>Estrutura de pastas, service.go, main.go</td>
+            </tr>
+            <tr>
+              <td>Arquitetura</td>
+              <td>Hexagonal, 2 microsserviços, ports/adapters</td>
+              <td>Diagrama, ports/repository.go</td>
+            </tr>
+            <tr>
+              <td>Boas práticas Go</td>
+              <td>context, errors.Is, graceful shutdown, embed</td>
+              <td>cmd/server, handler, grpcserver</td>
+            </tr>
+            <tr>
+              <td>Documentação</td>
+              <td>README, Swagger, este guia</td>
+              <td>/swagger/, docs/</td>
+            </tr>
+            <tr>
+              <td>Testes</td>
+              <td>Com mocks (application) e sem (domain, memory)</td>
+              <td>make test, *_test.go</td>
+            </tr>
+            <tr>
+              <td>Docker</td>
+              <td>Compose 3 containers, healthchecks, profiles</td>
+              <td>docker-compose.yml</td>
+            </tr>
+            <tr>
+              <td>gRPC</td>
+              <td>Proto versionado, usado Gateway→Movies</td>
+              <td>movies.proto, grpcclient</td>
+            </tr>
+            <tr>
+              <td>Manutenção / escala</td>
+              <td>Adapters substituíveis, PRs pequenas, paginação</td>
+              <td>Histórico git, pkg/messaging</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout">
+          <p>
+            <strong>Checklist final antes da entrevista:</strong>
+            (1) Saber qual branch vai demoar; (2) elevator pitch de 30s;
+            (3) explicar hexagonal com exemplo concreto (trocar Mongo);
+            (4) mostrar trade-off que você reconhece (nextID, 202 sem id);
+            (5) ter Swagger aberto e um curl pronto.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>
+        Guia de entrevista para <strong>go-movies-microservice</strong>
+        (GitHub: edwildson/go-movies-microservice).
+      </p>
+      <p>
+        Abrir no navegador: <code>docs/decisoes-teste-tecnico.html</code>
+        — funciona offline, ideal para revisar antes da entrevista.
+      </p>
+    </div>
+  </footer>
+</body>
+</html>
